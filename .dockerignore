@@ -1,0 +1,12 @@
+.env
+.git
+.gitignore
+*.session
+*.session-journal
+__pycache__
+*.py[cod]
+.venv
+venv
+downloads
+tests
+.pytest_cache

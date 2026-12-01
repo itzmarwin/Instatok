@@ -1,0 +1,20 @@
+# Telegram bot framework
+pyrogram==2.0.106
+TgCrypto>=1.2.5
+
+# MongoDB (AnonXMusic-style users/chats collections)
+motor>=3.3,<4
+
+# .env support
+python-dotenv>=1.0
+
+# Downloader engine
+yt-dlp>=2024.8.6
+instaloader>=4.10.3
+gallery-dl>=1.27
+
+# Telegram photo compatibility (WebP -> JPEG)
+Pillow>=9.0
+
+# Optional TikTok anti-bot impersonation. Current yt-dlp does not support 0.17.
+curl_cffi>=0.10,<0.17
