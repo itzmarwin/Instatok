@@ -1,4 +1,6 @@
 .env
+*.swp
+*.swo
 *.session
 *.session-journal
 __pycache__/
