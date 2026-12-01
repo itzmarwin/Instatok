@@ -1,20 +1,7 @@
 services:
-  mongo:
-    image: mongo:7
-    restart: unless-stopped
-    volumes:
-      - mongo_data:/data/db
-
   bot:
     build: .
     restart: unless-stopped
     env_file: .env
-    environment:
-      MONGO_URL: mongodb://mongo:27017
-    depends_on:
-      - mongo
     volumes:
       - ./downloads:/app/downloads
-
-volumes:
-  mongo_data:

@@ -4,6 +4,8 @@ TgCrypto>=1.2.5
 
 # MongoDB (AnonXMusic-style users/chats collections)
 motor>=3.3,<4
+# Required for mongodb+srv:// Atlas connection strings
+dnspython>=2.3
 
 # .env support
 python-dotenv>=1.0

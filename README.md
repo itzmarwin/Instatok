@@ -47,7 +47,7 @@ insta-tiktok-bot/
 ## Requirements
 
 - Python 3.10+
-- MongoDB 6/7
+- MongoDB Atlas or a local MongoDB 6/7
 - `ffmpeg` and `ffprobe`
 - A Telegram bot token from [@BotFather](https://t.me/BotFather)
 
@@ -69,14 +69,16 @@ Fill these values in `.env`:
 | --- | --- |
 | `API_ID`, `API_HASH` | Telegram API credentials |
 | `BOT_TOKEN` | Bot token from BotFather |
-| `MONGO_URL` | MongoDB connection string |
+| `MONGO_URL` | MongoDB Atlas SRV URI (or a local `mongodb://` URI) |
 | `MONGO_DB` | Database name, default `insta_tiktok_bot` |
 | `OWNER_ID` | Numeric Telegram ID allowed to run `/broadcast` |
 | `LOGGER_ID` | Group ID where user/group events are logged |
 | `SUPPORT_CHAT` | Support group URL for the Support button |
 | `SUPPORT_CHANNEL` | Updates channel URL for the Updates button |
 
-Start MongoDB, then run:
+For MongoDB Atlas, create a database user and whitelist the server IP in
+**Network Access**, then paste the SRV URI into `MONGO_URL`. For a local
+server, start `mongod` first. Then run:
 
 ```bash
 python bot.py
@@ -194,8 +196,9 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-`docker-compose.yml` starts MongoDB and overrides `MONGO_URL` to
-`mongodb://mongo:27017` for the bot container.
+`docker-compose.yml` only builds the bot and reads `.env`; it does not start
+MongoDB. Set `MONGO_URL` to your Atlas SRV URI or another reachable MongoDB
+server.
 
 ## systemd example
 
