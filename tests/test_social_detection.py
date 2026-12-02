@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from pyrogram.enums import ChatType
 
@@ -124,6 +125,17 @@ class SocialDetectionTests(unittest.IsolatedAsyncioTestCase):
         message = FakeMessage("/broadcast https://www.instagram.com/reel/DgZOQkFAAgC/")
         await handle_social(FakeClient(), message, FakeDB())
         self.assertEqual(self.downloader.urls, [])
+
+    async def test_instagram_share_link_is_resolved(self):
+        share_url = "https://www.instagram.com/share/BAYYDWrFL6"
+        post_url = "https://www.instagram.com/p/DgPdWWWTuVu/"
+        message = FakeMessage(share_url)
+
+        with patch.object(social_plugin, "_resolve_share_sync", return_value=post_url):
+            await handle_social(FakeClient(), message, FakeDB())
+
+        self.assertEqual(self.downloader.urls, [post_url])
+        self.assertEqual(message.captions, ["No mention needed\n\nvia @ActualBot"])
 
 
 if __name__ == "__main__":

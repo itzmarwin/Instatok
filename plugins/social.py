@@ -7,11 +7,15 @@ the shared 500-character caption formatter.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
+import re
 import time
 from typing import Optional
+from urllib.parse import urlparse
 
+import requests
 from pyrogram import Client, filters
 from pyrogram.enums import ChatType, ParseMode
 from pyrogram.handlers import MessageHandler
@@ -36,6 +40,19 @@ ALLOWED_CHATS = {
 _last_used: dict[tuple[int, int], float] = {}
 downloader: Optional[SocialDownloader] = None
 
+_IG_SHARE_RE = re.compile(
+    r"https?://(?:www\.)?instagram\.com/share/[A-Za-z0-9_-]+/?(?:\?[^\s<]*)?",
+    re.IGNORECASE,
+)
+_SHARE_HEADERS = {
+    "User-Agent": "Mozilla/5.0",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+_IG_POST_RE = re.compile(
+    r"https?://(?:www\.)?instagram\.com/(?:p|reel|tv)/[A-Za-z0-9_-]+",
+    re.IGNORECASE,
+)
+
 
 def _allowed(chat_id: int) -> bool:
     return not ALLOWED_CHATS or chat_id in ALLOWED_CHATS
@@ -53,6 +70,60 @@ def _cooldown_ok(chat_id: int, user_id: int) -> bool:
             if used_at < cutoff:
                 _last_used.pop(old_key, None)
     return True
+
+
+def _canonical_post_url(html: str) -> str:
+    for tag in re.findall(r"<link\b[^>]*>", html, re.IGNORECASE):
+        if not re.search(r"""rel\s*=\s*["']canonical["']""", tag, re.IGNORECASE):
+            continue
+        href = re.search(r"""href\s*=\s*["']([^"']+)["']""", tag, re.IGNORECASE)
+        if href:
+            match = _IG_POST_RE.search(href.group(1))
+            if match:
+                return match.group(0)
+    match = _IG_POST_RE.search(html)
+    return match.group(0) if match else ""
+
+
+def _resolve_share_sync(url: str) -> str:
+    """Follow an instagram.com/share/... redirect to its canonical post URL."""
+    try:
+        with requests.get(
+            url,
+            headers=_SHARE_HEADERS,
+            allow_redirects=True,
+            timeout=20,
+            stream=True,
+        ) as response:
+            final_url = response.url
+            if "/share/" in urlparse(final_url).path:
+                final_url = _canonical_post_url(response.text) or final_url
+        host = urlparse(final_url).netloc.lower()
+        if host == "instagr.am" or host == "instagram.com" or host.endswith(
+            (".instagram.com", ".instagr.am")
+        ):
+            return final_url
+    except Exception:
+        LOG.warning("Could not resolve Instagram share link: %s", url, exc_info=True)
+    return url
+
+
+async def _resolve_share_links(text: str) -> str:
+    if not text or "instagram.com/share/" not in text.lower():
+        return text
+
+    share_urls = list(dict.fromkeys(_IG_SHARE_RE.findall(text)))
+    if not share_urls:
+        return text
+
+    resolved_urls = await asyncio.gather(
+        *(asyncio.to_thread(_resolve_share_sync, url) for url in share_urls)
+    )
+    for original, resolved in zip(share_urls, resolved_urls):
+        if resolved != original:
+            LOG.info("Resolved Instagram share link: %s -> %s", original, resolved)
+            text = text.replace(original, resolved)
+    return text
 
 
 async def _safe_delete(message: Optional[Message]) -> None:
@@ -198,6 +269,7 @@ async def handle_social(
     text = message.text or message.caption or ""
     if message.text and message.text.startswith("/"):
         return
+    text = await _resolve_share_links(text)
     links = extract_social_links(text)
     if not links or not _allowed(message.chat.id):
         return

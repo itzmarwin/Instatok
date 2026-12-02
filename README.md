@@ -7,6 +7,8 @@ Instagram reels/posts, TikTok videos/photo slideshows and the post music.
 ## Features
 
 - Automatic Instagram and TikTok link detection in private chats and groups.
+- Instagram `instagram.com/share/...` links are resolved to the original post
+  before downloading.
 - Videos, photos, reels, carousels and TikTok photo slideshows.
 - Music/audio sent after the media when the post provides it.
 - Private and group `/start` messages with **Support** and **Updates** buttons.
